@@ -1,0 +1,27 @@
+{
+  "name": "mockscene-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Free & open-source design tool with MCP integration",
+  "license": "MIT",
+  "scripts": {
+    "dev": "pnpm --filter @mockscene/app dev",
+    "build": "pnpm --filter @mockscene/app build",
+    "build:cli": "pnpm --filter ./packages/cli build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run",
+    "lint": "pnpm -r lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "^3.5.3",
+    "vitest": "^4.0.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}

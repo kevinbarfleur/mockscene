@@ -1,0 +1,103 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/stop-quality-gate.sh"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "prompt",
+            "prompt": "SCOPE GUARD — Vérifie que cette modification respecte les principes Mockscene :\n- TypeScript strict (pas de any, pas de @ts-ignore)\n- Couleurs via tokens CSS uniquement (pas de hex/rgb hardcodés dans les composants UI)\n- Composants UI = coss ui exclusivement (pas de Radix, shadcn, MUI direct)\n- Canvas nodes : contain: layout style paint obligatoire\n- Canvas positioning : transform uniquement, jamais top/left dynamique\n- MCP server : proxy uniquement, zéro logique métier\n- Pas de modification des fichiers components/ui/ (coss ui)\nSi une violation est détectée, BLOQUE et explique."
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/block-dangerous-commands.sh"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/post-write-lint.sh",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/session-start-context.sh"
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Bash(pnpm *)",
+      "Bash(npx *)",
+      "Bash(npm *)",
+      "Bash(node *)",
+      "Bash(git status*)",
+      "Bash(git log*)",
+      "Bash(git diff*)",
+      "Bash(git branch*)",
+      "Bash(git add*)",
+      "Bash(git commit*)",
+      "Bash(git checkout*)",
+      "Bash(git switch*)",
+      "Bash(git merge*)",
+      "Bash(git stash*)",
+      "Bash(git show*)",
+      "Bash(ls *)",
+      "Bash(mkdir *)",
+      "Bash(cp *)",
+      "Bash(mv *)",
+      "Bash(cat *)",
+      "Bash(which *)",
+      "Bash(echo *)",
+      "WebFetch(github.com/*)",
+      "WebFetch(coss.com/*)",
+      "WebFetch(base-ui.com/*)",
+      "WebFetch(tailwindcss.com/*)",
+      "WebFetch(developer.mozilla.org/*)",
+      "WebFetch(modelcontextprotocol.io/*)",
+      "WebFetch(tldraw.dev/*)",
+      "WebFetch(zustand-demo.pmnd.rs/*)"
+    ],
+    "deny": []
+  },
+  "skills": [
+    "mockscene-architecture",
+    "mockscene-canvas-engine",
+    "mockscene-mcp-protocol",
+    "mockscene-data-model",
+    "mockscene-design-system"
+  ]
+}

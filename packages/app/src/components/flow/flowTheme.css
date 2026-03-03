@@ -1,0 +1,33 @@
+/* Flow View — theme overrides using CSS variables from coss ui */
+.mockscene-flow .react-flow__background {
+  background-color: var(--background);
+}
+
+.mockscene-flow .react-flow__minimap {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.mockscene-flow .react-flow__edge-path {
+  stroke: var(--muted-foreground);
+  stroke-width: 2;
+}
+
+.mockscene-flow .react-flow__edge.selected .react-flow__edge-path {
+  stroke: var(--primary);
+  stroke-width: 2.5;
+}
+
+.mockscene-flow .react-flow__edge-text {
+  font-size: 11px;
+  fill: var(--foreground);
+}
+
+.mockscene-flow .react-flow__edge-textbg {
+  fill: var(--card);
+}
+
+.mockscene-flow .react-flow__attribution {
+  display: none;
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "mockscene": {
+      "command": "node",
+      "args": ["packages/mcp-server/dist/server.js"]
+    }
+  }
+}
