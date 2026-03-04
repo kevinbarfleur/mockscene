@@ -170,8 +170,14 @@ function ThreadCard({ thread }: ThreadCardProps) {
         {confirmingDelete && (
           <dialog
             ref={dialogRef}
+            role="alertdialog"
+            aria-labelledby={`delete-title-${thread.id}`}
+            aria-describedby={`delete-desc-${thread.id}`}
             onClick={(e) => {
               if (e.target === dialogRef.current) setConfirmingDelete(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setConfirmingDelete(false);
             }}
             className={cn(
               'fixed inset-0 z-50 m-auto w-80 max-w-[90vw] rounded-lg',
@@ -179,16 +185,17 @@ function ThreadCard({ thread }: ThreadCardProps) {
             )}
           >
             <div className={cn('flex flex-col gap-3 p-4')}>
-              <h3 className={cn('text-sm font-medium text-foreground')}>
+              <h3 id={`delete-title-${thread.id}`} className={cn('text-sm font-medium text-foreground')}>
                 Delete annotation?
               </h3>
-              <p className={cn('text-xs text-muted-foreground')}>
+              <p id={`delete-desc-${thread.id}`} className={cn('text-xs text-muted-foreground')}>
                 This annotation and all its messages will be permanently
                 deleted.
               </p>
               <div className={cn('flex items-center justify-end gap-2 pt-1')}>
                 <button
                   type="button"
+                  autoFocus
                   onClick={() => setConfirmingDelete(false)}
                   className={cn(
                     'rounded-md px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent',

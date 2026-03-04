@@ -369,8 +369,15 @@ async function bootstrapFirstStoryboard(): Promise<void> {
 
 // ─── Save Helpers ────────────────────────────────────────
 
-function saveToDisk(): Promise<void> {
-  return saveStoryboard();
+async function saveToDisk(): Promise<void> {
+  const { setIsSaving, setLastSaved } = useStoryboardStore.getState();
+  setIsSaving(true);
+  try {
+    await saveStoryboard();
+    setLastSaved(Date.now());
+  } finally {
+    setIsSaving(false);
+  }
 }
 
 function scheduleSave(): void {

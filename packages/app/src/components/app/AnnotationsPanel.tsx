@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo } from 'react';
-import { MessageSquarePlus } from 'lucide-react';
+import { MessageSquareIcon, MessageSquarePlus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAnnotationsStore } from '@/stores/annotations';
 import { useDocumentStore } from '@/stores/document';
@@ -84,9 +84,10 @@ function AnnotationsPanel() {
 
   if (selectedArray.length === 0 && groupedThreads.size === 0) {
     return (
-      <div className={cn('flex-1 overflow-y-auto p-3')}>
-        <p className={cn('text-xs select-none text-muted-foreground')}>
-          Select a node to annotate
+      <div className={cn('flex flex-1 flex-col items-center justify-center gap-2 p-3 select-none')}>
+        <MessageSquareIcon className={cn('size-6 text-muted-foreground/30')} />
+        <p className={cn('text-xs text-muted-foreground')}>
+          Select a node to add annotations
         </p>
       </div>
     );

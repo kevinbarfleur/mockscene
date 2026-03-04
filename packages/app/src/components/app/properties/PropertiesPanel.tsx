@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { BoxSelectIcon, MousePointer2Icon } from 'lucide-react';
 import { useSelectionStore } from '@/stores/selection';
 import { useDocumentStore } from '@/stores/document';
 import { resolveInheritedStyles } from '@/engine/styleInheritance';
@@ -10,6 +11,7 @@ import { StyleSection, HoveredVariableProvider } from './StyleSection';
 import { ClassesSection } from './ClassesSection';
 import { CssEditorSection } from './CssEditorSection';
 import { ContentPreviewSection } from './ContentPreviewSection';
+import { NotesSection } from './NotesSection';
 
 const EMPTY_NODES: Record<string, import('@/types/document').MocksceneNode> = {};
 
@@ -36,9 +38,10 @@ function PropertiesPanel() {
   // Empty state
   if (selectedIds.size === 0) {
     return (
-      <div className="flex flex-1 items-center justify-center p-3">
-        <p className="text-xs text-muted-foreground select-none">
-          Select a node to inspect
+      <div className="flex flex-1 flex-col items-center justify-center gap-2 p-3 select-none">
+        <MousePointer2Icon className="size-6 text-muted-foreground/30" />
+        <p className="text-xs text-muted-foreground">
+          Select a node to inspect its properties
         </p>
       </div>
     );
@@ -47,8 +50,9 @@ function PropertiesPanel() {
   // Multi-select state
   if (selectedArray.length > 1) {
     return (
-      <div className="flex flex-1 items-center justify-center p-3">
-        <p className="text-xs text-muted-foreground select-none">
+      <div className="flex flex-1 flex-col items-center justify-center gap-2 p-3 select-none">
+        <BoxSelectIcon className="size-6 text-muted-foreground/30" />
+        <p className="text-xs text-muted-foreground">
           {selectedArray.length} nodes selected
         </p>
       </div>
@@ -69,6 +73,9 @@ function PropertiesPanel() {
   return (
     <div className="flex flex-1 flex-col overflow-y-auto">
       <NodeIdentitySection node={node} nodes={nodes} locked={node.locked} />
+      <div className="border-b border-border" />
+
+      <NotesSection nodeId={node.id} note={node.note} locked={node.locked} />
       <div className="border-b border-border" />
 
       <DimensionsSection

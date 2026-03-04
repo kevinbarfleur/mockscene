@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { LayersIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useDocumentStore } from '@/stores/document';
 import { useSelectionStore } from '@/stores/selection';
@@ -158,9 +159,13 @@ function LeftSidebar({ className }: LeftSidebarProps) {
             );
           })
         ) : (
-          <p className="px-3 py-2 text-xs text-muted-foreground select-none">
-            No layers yet
-          </p>
+          <div className="flex flex-col items-center gap-1.5 px-3 py-6 select-none">
+            <LayersIcon className="size-6 text-muted-foreground/30" />
+            <p className="text-xs text-muted-foreground">No layers yet</p>
+            <p className="text-[10px] text-muted-foreground/60">
+              Scenes will appear here when created
+            </p>
+          </div>
         )}
       </div>
     </aside>

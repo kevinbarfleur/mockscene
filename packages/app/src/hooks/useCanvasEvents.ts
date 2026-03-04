@@ -5,6 +5,7 @@ import { useDocumentStore } from '@/stores/document';
 import { useViewportStore } from '@/stores/viewport';
 import { useSelectionStore } from '@/stores/selection';
 import { useHistoryStore } from '@/stores/history';
+import { useShortcutsDialogStore } from '@/stores/shortcuts';
 
 const ZOOM_SPEED = 0.001;
 
@@ -159,6 +160,16 @@ export function useCanvasEvents({
         const cam = useViewportStore.getState().camera;
         applyCameraTransform(cam.x, cam.y, cam.z);
       }
+
+      // Keyboard shortcuts dialog: ?
+      if (
+        e.key === '?' &&
+        !(e.target instanceof HTMLInputElement) &&
+        !(e.target instanceof HTMLTextAreaElement) &&
+        !(e.target as HTMLElement).isContentEditable
+      ) {
+        useShortcutsDialogStore.getState().toggle();
+      }
     }
 
     function onKeyUp(e: KeyboardEvent) {
@@ -210,7 +221,12 @@ export function useCanvasEvents({
         const nodeId = nodeEl.getAttribute('data-node-id');
         if (nodeId) {
           const selection = useSelectionStore.getState();
-          if (e.shiftKey) {
+          if (e.altKey) {
+            // Alt+Click → select parent frame/scene
+            const page = useDocumentStore.getState().activePage();
+            const node = page?.nodes[nodeId];
+            selection.select(node?.parentId ?? nodeId);
+          } else if (e.shiftKey) {
             selection.toggle(nodeId);
           } else if (!selection.selectedIds.has(nodeId)) {
             selection.select(nodeId);

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { isMac } from '@/utils/platform';
 import {
   Collapsible,
   CollapsibleTrigger,
@@ -94,7 +95,7 @@ function TextContentEditor({ node, locked }: { node: MocksceneNode; locked: bool
       />
       {editing && (
         <p className="mt-1 text-[10px] text-muted-foreground/60">
-          Cmd+Enter to apply, Escape to cancel
+          {isMac() ? 'Cmd' : 'Ctrl'}+Enter to apply, Escape to cancel
         </p>
       )}
     </div>

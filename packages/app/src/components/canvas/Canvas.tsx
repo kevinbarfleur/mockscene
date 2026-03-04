@@ -1,4 +1,5 @@
 import { useRef, useMemo } from 'react';
+import { LayoutTemplateIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAnnotationsStore } from '@/stores/annotations';
 import { useDocumentStore } from '@/stores/document';
@@ -121,9 +122,10 @@ function Canvas({ className }: CanvasProps) {
 
       {/* Empty state */}
       {!hasNodes && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <p className="text-muted-foreground/50 text-sm select-none">
-            Create an scene to get started
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 select-none">
+          <LayoutTemplateIcon className="size-8 text-muted-foreground/30" />
+          <p className="text-muted-foreground/50 text-sm">
+            Use the MCP to create your first scene
           </p>
         </div>
       )}

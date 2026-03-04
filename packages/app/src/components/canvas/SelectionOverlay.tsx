@@ -25,7 +25,7 @@ const SelectionOverlay = memo(function SelectionOverlay({
             data-selection-overlay={nodeId}
           >
             <div
-              className="pointer-events-none absolute border-2 border-blue-500"
+              className="pointer-events-none absolute border-2 border-info"
               style={{
                 transform: `translate3d(${rect.x}px, ${rect.y}px, 0)`,
                 width: rect.width,

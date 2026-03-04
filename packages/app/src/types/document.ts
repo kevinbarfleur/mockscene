@@ -16,10 +16,19 @@ export interface MocksceneNode {
   className?: string;
   textContent?: string;
   imageSrc?: string;
+  note?: string;
   x: number;
   y: number;
   width: number;
   height: number;
+}
+
+export interface GlobalNote {
+  id: string;
+  title: string;
+  content: string;
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface MockscenePage {
@@ -29,6 +38,7 @@ export interface MockscenePage {
   rootIds: string[];
   arrows?: FlowArrow[];
   flowPositions?: Record<string, { x: number; y: number }>;
+  globalNotes?: GlobalNote[];
 }
 
 export interface MocksceneDocument {

@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils';
 import { Tabs, TabsList, TabsTab, TabsPanel } from '@/components/ui/tabs';
 import { AnnotationsPanel } from './AnnotationsPanel';
+import { GlobalNotesPanel } from './GlobalNotesPanel';
 import { PropertiesPanel } from './properties/PropertiesPanel';
 
 interface RightSidebarProps {
@@ -24,12 +25,18 @@ function RightSidebar({ className }: RightSidebarProps) {
           <TabsTab value="annotations" className="h-8 text-xs">
             Annotations
           </TabsTab>
+          <TabsTab value="notes" className="h-8 text-xs">
+            Notes
+          </TabsTab>
         </TabsList>
         <TabsPanel value="properties" className="flex-1 overflow-auto">
           <PropertiesPanel />
         </TabsPanel>
         <TabsPanel value="annotations" className="flex-1 overflow-auto">
           <AnnotationsPanel />
+        </TabsPanel>
+        <TabsPanel value="notes" className="flex-1 overflow-auto">
+          <GlobalNotesPanel />
         </TabsPanel>
       </Tabs>
     </aside>

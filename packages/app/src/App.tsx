@@ -1,6 +1,7 @@
 import '@/hmrGuard';
 import { initBridge } from '@/bridge/init';
 import { AppLayout } from '@/components/app/AppLayout';
+import { KeyboardShortcutsDialog } from '@/components/app/KeyboardShortcutsDialog';
 import { useTheme } from '@/hooks/useTheme';
 import { initAnnotations } from '@/stores/annotationsInit';
 import { loadStoryboardList, loadActiveStoryboard, bootstrapFirstStoryboard, startAutoSave } from '@/stores/persistence';
@@ -35,7 +36,12 @@ import { loadStoryboardList, loadActiveStoryboard, bootstrapFirstStoryboard, sta
 function App() {
   // Init theme (applies .dark class, listens to OS changes)
   useTheme();
-  return <AppLayout />;
+  return (
+    <>
+      <AppLayout />
+      <KeyboardShortcutsDialog />
+    </>
+  );
 }
 
 export { App };

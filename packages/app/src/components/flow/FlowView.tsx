@@ -1,8 +1,9 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import {
   ReactFlow,
   useNodesState,
   useEdgesState,
+  useReactFlow,
 } from '@xyflow/react';
 import type { Node, Edge, OnSelectionChangeParams } from '@xyflow/react';
 import dagre from 'dagre';
@@ -13,10 +14,30 @@ import { useSelectionStore } from '@/stores/selection';
 import { useViewModeStore } from '@/stores/viewMode';
 import { getAncestorScene } from '@/engine/flowGraph';
 import { resolveArrowColor } from '@/types/arrows';
+import type { MocksceneNode } from '@/types/document';
 import { SceneFlowNode } from './SceneFlowNode';
 import type { SceneNodeData } from './SceneFlowNode';
 
 type SceneNode = Node<SceneNodeData, 'scene'>;
+
+function hasDescendantNotes(
+  sceneId: string,
+  nodes: Record<string, MocksceneNode>,
+): boolean {
+  const scene = nodes[sceneId];
+  if (!scene) return false;
+  if (scene.note) return true;
+  const stack = [...scene.childrenIds];
+  while (stack.length > 0) {
+    const id = stack.pop();
+    if (!id) continue;
+    const child = nodes[id];
+    if (!child) continue;
+    if (child.note) return true;
+    stack.push(...child.childrenIds);
+  }
+  return false;
+}
 
 const NODE_TYPES = { scene: SceneFlowNode } as const;
 
@@ -51,6 +72,19 @@ function layoutWithDagre(nodes: SceneNode[], edges: Edge[]): SceneNode[] {
 
 const EMPTY_NODES: Record<string, import('@/types/document').MocksceneNode> = {};
 
+/** Register ReactFlow's fitView into the viewMode store so the toolbar can call it. */
+function FlowFitViewRegistrar() {
+  const { fitView } = useReactFlow();
+  const setFlowFitView = useViewModeStore((s) => s.setFlowFitView);
+
+  useEffect(() => {
+    setFlowFitView(() => fitView({ padding: 0.1 }));
+    return () => setFlowFitView(null);
+  }, [fitView, setFlowFitView]);
+
+  return null;
+}
+
 function FlowView() {
   const allNodes = useDocumentStore(
     (s) => s.document.pages[s.activePageIndex]?.nodes ?? EMPTY_NODES,
@@ -79,6 +113,7 @@ function FlowView() {
           label: node.name,
           width: node.width,
           height: node.height,
+          hasNotes: hasDescendantNotes(node.id, allNodes),
         },
       });
     }
@@ -122,7 +157,7 @@ function FlowView() {
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
 
   // Sync when data changes
-  useMemo(() => {
+  useEffect(() => {
     setNodes(initialNodes);
     setEdges(initialEdges);
   }, [initialNodes, initialEdges, setNodes, setEdges]);
@@ -172,7 +207,9 @@ function FlowView() {
         panOnScroll
         zoomOnScroll={false}
         zoomActivationKeyCode="Meta"
-      />
+      >
+        <FlowFitViewRegistrar />
+      </ReactFlow>
     </div>
   );
 }

@@ -1,6 +1,9 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
-  LayoutDashboardIcon,
+  CheckIcon,
+  KeyboardIcon,
+  LoaderIcon,
+  Maximize2Icon,
   PlusIcon,
   SunIcon,
   MoonIcon,
@@ -11,8 +14,11 @@ import {
 import { useBridgeStatus } from '@/hooks/useBridgeStatus';
 import { useTheme } from '@/hooks/useTheme';
 import { cn } from '@/lib/utils';
+import { useDocumentStore } from '@/stores/document';
 import { useStoryboardStore } from '@/stores/storyboard';
 import { useViewModeStore } from '@/stores/viewMode';
+import { useViewportStore } from '@/stores/viewport';
+import { useShortcutsDialogStore } from '@/stores/shortcuts';
 import type { ViewMode } from '@/stores/viewMode';
 import {
   Select,
@@ -55,11 +61,23 @@ function Toolbar({ className }: ToolbarProps) {
   const storyboards = useStoryboardStore((s) => s.storyboards);
   const activeSlug = useStoryboardStore((s) => s.activeSlug);
   const switching = useStoryboardStore((s) => s.switching);
+  const isSaving = useStoryboardStore((s) => s.isSaving);
+  const lastSaved = useStoryboardStore((s) => s.lastSaved);
   const bridgeStatus = useBridgeStatus();
   const { mode, cycleTheme } = useTheme();
   const ThemeIcon = THEME_ICONS[mode];
   const viewMode = useViewModeStore((s) => s.mode);
   const setViewMode = useViewModeStore((s) => s.setMode);
+  const zoom = useViewportStore((s) => s.camera.z);
+  const zoomToActual = useViewportStore((s) => s.zoomToActual);
+  // Show "Saved" for 2s after each save
+  const [showSaved, setShowSaved] = useState(false);
+  useEffect(() => {
+    if (!lastSaved) return;
+    setShowSaved(true);
+    const timer = setTimeout(() => setShowSaved(false), 2_000);
+    return () => clearTimeout(timer);
+  }, [lastSaved]);
 
   const handleViewModeChange = useCallback(
     (nextMode: ViewMode) => {
@@ -68,10 +86,34 @@ function Toolbar({ className }: ToolbarProps) {
     [setViewMode],
   );
 
-  const handleAutoArrange = useCallback(async () => {
-    const { handleAutoLayout } = await import('@/bridge/handlers');
-    await handleAutoLayout({});
-  }, []);
+  const handleFitView = useCallback(() => {
+    if (viewMode === 'flow') {
+      const flowFitView = useViewModeStore.getState().flowFitView;
+      if (flowFitView) flowFitView();
+      return;
+    }
+    // Canvas mode: compute bounding box of all scenes, then fit
+    const viewport = document.querySelector<HTMLElement>('[data-testid="canvas-viewport"]');
+    if (!viewport) return;
+    const rect = viewport.getBoundingClientRect();
+    const state = useDocumentStore.getState();
+    const page = state.document.pages[state.activePageIndex];
+    if (!page) return;
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const node of Object.values(page.nodes)) {
+      if (node.type !== 'scene') continue;
+      minX = Math.min(minX, node.x);
+      minY = Math.min(minY, node.y);
+      maxX = Math.max(maxX, node.x + node.width);
+      maxY = Math.max(maxY, node.y + node.height);
+    }
+    if (minX < Infinity) {
+      useViewportStore.getState().zoomToFit(rect.width, rect.height, { minX, minY, maxX, maxY });
+    }
+  }, [viewMode]);
 
   const handleStoryboardChange = useCallback(async (value: string | null) => {
     if (!value) return;
@@ -129,6 +171,18 @@ function Toolbar({ className }: ToolbarProps) {
           title={STATUS_LABELS[bridgeStatus]}
           aria-label={STATUS_LABELS[bridgeStatus]}
         />
+        {isSaving && (
+          <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+            <LoaderIcon className="size-3 animate-spin" />
+            Saving…
+          </span>
+        )}
+        {!isSaving && showSaved && (
+          <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+            <CheckIcon className="size-3" />
+            Saved
+          </span>
+        )}
       </div>
 
       <div className="ml-auto flex items-center gap-0.5">
@@ -169,12 +223,22 @@ function Toolbar({ className }: ToolbarProps) {
         <div className="bg-border mx-1 h-4 w-px" />
         <button
           type="button"
-          className="text-muted-foreground hover:text-foreground inline-flex size-7 cursor-pointer items-center justify-center rounded-md transition-colors"
-          onClick={handleAutoArrange}
-          title="Auto-arrange scenes"
-          aria-label="Auto-arrange scenes"
+          className="text-muted-foreground hover:text-foreground inline-flex min-w-[3.5rem] cursor-pointer items-center justify-center rounded-md px-1.5 text-xs tabular-nums transition-colors"
+          onClick={() => zoomToActual()}
+          title="Reset to 100%"
+          aria-label={`Zoom: ${String(Math.round(zoom * 100))}%`}
         >
-          <LayoutDashboardIcon className="size-3.5" />
+          {Math.round(zoom * 100)}%
+        </button>
+        <div className="bg-border mx-1 h-4 w-px" />
+        <button
+          type="button"
+          className="text-muted-foreground hover:text-foreground inline-flex size-7 cursor-pointer items-center justify-center rounded-md transition-colors"
+          onClick={handleFitView}
+          title="Fit view"
+          aria-label="Fit view"
+        >
+          <Maximize2Icon className="size-3.5" />
         </button>
         <button
           type="button"
@@ -184,6 +248,15 @@ function Toolbar({ className }: ToolbarProps) {
           aria-label={THEME_LABELS[mode]}
         >
           <ThemeIcon className="size-3.5" />
+        </button>
+        <button
+          type="button"
+          className="text-muted-foreground hover:text-foreground inline-flex size-7 cursor-pointer items-center justify-center rounded-md transition-colors"
+          onClick={useShortcutsDialogStore.getState().toggle}
+          title="Keyboard shortcuts (?)"
+          aria-label="Keyboard shortcuts"
+        >
+          <KeyboardIcon className="size-3.5" />
         </button>
       </div>
     </header>

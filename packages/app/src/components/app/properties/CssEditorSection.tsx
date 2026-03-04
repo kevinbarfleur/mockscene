@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { isMac } from '@/utils/platform';
 import {
   Collapsible,
   CollapsibleTrigger,
@@ -122,7 +123,7 @@ function CssEditorSection({ nodeId, styles, locked }: CssEditorSectionProps) {
           )}
           {editing && !error && (
             <p className="mt-1 text-[10px] text-muted-foreground/60">
-              Cmd+Enter to apply, Escape to cancel
+              {isMac() ? 'Cmd' : 'Ctrl'}+Enter to apply, Escape to cancel
             </p>
           )}
         </div>

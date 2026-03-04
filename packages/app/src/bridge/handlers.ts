@@ -85,6 +85,7 @@ function handleGetBasicInfo(): Promise<unknown> {
     camera: vpState.camera,
     arrowCount: page?.arrows?.length ?? 0,
     annotationSummary: { open: openCount, resolved: resolvedCount },
+    globalNoteCount: page?.globalNotes?.length ?? 0,
   });
 }
 
@@ -111,6 +112,7 @@ interface TreeNode {
   height: number;
   visible: boolean;
   layoutMode?: 'flow' | 'absolute';
+  hasNote?: boolean;
   children?: TreeNode[];
   childCount?: number;
 }
@@ -127,6 +129,7 @@ function buildTree(nodeId: string, nodes: Record<string, MocksceneNode>, current
     height: node.height,
     visible: node.visible,
     layoutMode: node.layoutMode,
+    hasNote: node.note ? true : undefined,
   };
 
   if (currentDepth >= maxDepth) {
@@ -210,6 +213,7 @@ function handleGetNodeInfo(params: Record<string, unknown>): Promise<unknown> {
     height: node.height,
     textContent: node.textContent,
     imageSrc: node.imageSrc,
+    note: node.note,
   });
 }
 
@@ -1222,6 +1226,106 @@ function handleAutoLayout(params: Record<string, unknown>): Promise<unknown> {
   return Promise.resolve({ moved: result.positions.size });
 }
 
+// ─── Note Handlers ──────────────────────────────────────
+
+function handleSetNodeNote(params: Record<string, unknown>): Promise<unknown> {
+  const nodeId = params['nodeId'] as string | undefined;
+  if (!nodeId) return Promise.reject(new Error('nodeId is required'));
+
+  const note = params['note'] as string | undefined;
+  const page = useDocumentStore.getState().activePage();
+  if (!page) return Promise.reject(new Error('No active page'));
+  if (!page.nodes[nodeId]) return Promise.reject(new Error(`Node not found: ${nodeId}`));
+
+  useDocumentStore.getState().setNodeNote(nodeId, note || undefined);
+
+  return Promise.resolve({ nodeId, note: note || null });
+}
+
+function handleGetNodeNotes(params: Record<string, unknown>): Promise<unknown> {
+  const nodeIds = params['nodeIds'] as string[] | undefined;
+  if (!nodeIds || nodeIds.length === 0) return Promise.reject(new Error('nodeIds is required'));
+
+  const page = useDocumentStore.getState().activePage();
+  if (!page) return Promise.reject(new Error('No active page'));
+
+  const notes: Record<string, string> = {};
+  for (const id of nodeIds) {
+    const node = page.nodes[id];
+    if (node?.note) {
+      notes[id] = node.note;
+    }
+  }
+
+  return Promise.resolve({ notes });
+}
+
+function handleCreateGlobalNote(params: Record<string, unknown>): Promise<unknown> {
+  const title = (params['title'] as string | undefined) ?? 'Untitled';
+  const content = (params['content'] as string | undefined) ?? '';
+
+  const id = `note-${crypto.randomUUID()}`;
+  const now = Date.now();
+
+  useDocumentStore.getState().addGlobalNote({
+    id,
+    title,
+    content,
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  return Promise.resolve({ id, title });
+}
+
+function handleUpdateGlobalNote(params: Record<string, unknown>): Promise<unknown> {
+  const noteId = params['noteId'] as string | undefined;
+  if (!noteId) return Promise.reject(new Error('noteId is required'));
+
+  const page = useDocumentStore.getState().activePage();
+  if (!page) return Promise.reject(new Error('No active page'));
+
+  const existing = page.globalNotes?.find((n) => n.id === noteId);
+  if (!existing) return Promise.reject(new Error(`Global note not found: ${noteId}`));
+
+  const changes: { title?: string; content?: string } = {};
+  if (typeof params['title'] === 'string') changes.title = params['title'];
+  if (typeof params['content'] === 'string') changes.content = params['content'];
+
+  useDocumentStore.getState().updateGlobalNote(noteId, changes);
+
+  return Promise.resolve({ noteId, ...changes });
+}
+
+function handleDeleteGlobalNote(params: Record<string, unknown>): Promise<unknown> {
+  const noteId = params['noteId'] as string | undefined;
+  if (!noteId) return Promise.reject(new Error('noteId is required'));
+
+  const page = useDocumentStore.getState().activePage();
+  if (!page) return Promise.reject(new Error('No active page'));
+
+  const existing = page.globalNotes?.find((n) => n.id === noteId);
+  if (!existing) return Promise.reject(new Error(`Global note not found: ${noteId}`));
+
+  useDocumentStore.getState().removeGlobalNote(noteId);
+
+  return Promise.resolve({ noteId, deleted: true });
+}
+
+function handleListGlobalNotes(): Promise<unknown> {
+  const page = useDocumentStore.getState().activePage();
+  if (!page) return Promise.resolve({ notes: [] });
+
+  const notes = (page.globalNotes ?? []).map((n) => ({
+    id: n.id,
+    title: n.title,
+    contentPreview: n.content.slice(0, 100),
+    updatedAt: n.updatedAt,
+  }));
+
+  return Promise.resolve({ notes });
+}
+
 // ─── Utilities ───────────────────────────────────────────
 
 function nodeToSummary(node: MocksceneNode) {
@@ -1239,6 +1343,7 @@ function nodeToSummary(node: MocksceneNode) {
     locked: node.locked,
     layoutMode: node.layoutMode,
     textContent: node.textContent ? node.textContent.slice(0, 50) : undefined,
+    hasNote: !!node.note,
   };
 }
 
@@ -1292,6 +1397,14 @@ function registerAllHandlers(): void {
 
   // Auto-layout: the MCP server proxies the request, the web app executes the layout algorithm
   registerHandler('autoLayout', withPersist(handleAutoLayout));
+
+  // Note handlers
+  registerHandler('setNodeNote', withPersist(handleSetNodeNote));
+  registerHandler('getNodeNotes', handleGetNodeNotes);
+  registerHandler('createGlobalNote', withPersist(handleCreateGlobalNote));
+  registerHandler('updateGlobalNote', withPersist(handleUpdateGlobalNote));
+  registerHandler('deleteGlobalNote', withPersist(handleDeleteGlobalNote));
+  registerHandler('listGlobalNotes', handleListGlobalNotes);
 }
 
 export {
@@ -1321,4 +1434,10 @@ export {
   handleDeleteArrow,
   handleGetArrows,
   handleAutoLayout,
+  handleSetNodeNote,
+  handleGetNodeNotes,
+  handleCreateGlobalNote,
+  handleUpdateGlobalNote,
+  handleDeleteGlobalNote,
+  handleListGlobalNotes,
 };

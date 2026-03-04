@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
 import type { FlowArrow } from '@/types/arrows';
-import type { MocksceneDocument, MocksceneNode, MockscenePage } from '@/types/document';
+import type { GlobalNote, MocksceneDocument, MocksceneNode, MockscenePage } from '@/types/document';
 
 function createDefaultPage(): MockscenePage {
   return {
@@ -44,6 +44,14 @@ interface DocumentState {
 
   // Flow positions
   setFlowPosition: (sceneId: string, x: number, y: number) => void;
+
+  // Node notes
+  setNodeNote: (nodeId: string, note: string | undefined) => void;
+
+  // Global notes
+  addGlobalNote: (note: GlobalNote) => void;
+  updateGlobalNote: (id: string, changes: Partial<Pick<GlobalNote, 'title' | 'content'>>) => void;
+  removeGlobalNote: (id: string) => void;
 
   // Document
   setDocumentName: (name: string) => void;
@@ -148,6 +156,43 @@ const useDocumentStore = create<DocumentState>()(
         if (!page) return;
         if (!page.flowPositions) page.flowPositions = {};
         page.flowPositions[sceneId] = { x, y };
+      }),
+
+    setNodeNote: (nodeId, note) =>
+      set((state) => {
+        const page = state.document.pages[state.activePageIndex];
+        if (!page) return;
+        const node = page.nodes[nodeId];
+        if (!node) return;
+        if (note) {
+          node.note = note;
+        } else {
+          delete node.note;
+        }
+      }),
+
+    addGlobalNote: (note) =>
+      set((state) => {
+        const page = state.document.pages[state.activePageIndex];
+        if (!page) return;
+        if (!page.globalNotes) page.globalNotes = [];
+        page.globalNotes.push(note);
+      }),
+
+    updateGlobalNote: (id, changes) =>
+      set((state) => {
+        const page = state.document.pages[state.activePageIndex];
+        if (!page?.globalNotes) return;
+        const note = page.globalNotes.find((n) => n.id === id);
+        if (!note) return;
+        Object.assign(note, changes, { updatedAt: Date.now() });
+      }),
+
+    removeGlobalNote: (id) =>
+      set((state) => {
+        const page = state.document.pages[state.activePageIndex];
+        if (!page?.globalNotes) return;
+        page.globalNotes = page.globalNotes.filter((n) => n.id !== id);
       }),
 
     setDocumentName: (name) =>
